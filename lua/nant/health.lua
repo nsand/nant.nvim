@@ -8,7 +8,7 @@ function M.check()
         vim.health.ok("neovim >= 0.12")
     end
 
-    -- We use git for evaluating pending updates
+    -- git is used for evaluating upstream changes
     if vim.fn.executable("git") then
         vim.health.ok("git is installed")
     else

@@ -1,7 +1,6 @@
-local M = {
-    name = "nant.nvim"
-}
+local M = {}
 
+local _name = "nant.nvim"
 local _cache = {}
 
 local default_interval = 3600
@@ -49,7 +48,7 @@ end
 local function resolve_interval(interval)
     if type(interval) ~= "number" then
         if interval ~= nil then
-            vim.notify(M.name .. " has a non-number (" .. interval .. ") interval, falling back to the default", vim.log.levels.WARN, { title = M.name })
+            vim.notify(_name .. " has a non-number (" .. interval .. ") interval, falling back to the default", vim.log.levels.WARN, { title = _name })
         end
         interval = default_interval
     end
@@ -58,7 +57,7 @@ end
 
 function M.setup(opts)
     if vim.fn.has("nvim-0.12") == 0 then
-        vim.notify(M.name .. " requires at least neovim 0.12", vim.log.levels.ERROR, { title = M.name })
+        vim.notify(_name .. " requires at least neovim 0.12", vim.log.levels.ERROR, { title = _name })
         return
     end
 
