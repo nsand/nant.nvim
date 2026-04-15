@@ -1,0 +1,110 @@
+local M = {
+    name = "nant.nvim"
+}
+
+local _cache = {}
+
+local default_frequency = 3600
+local config = {
+    schedule = {
+        enabled = true, -- If false, just checks at startup
+        frequency = default_frequency -- Scheduled frequency of an hour in seconds
+    },
+    status = {
+        icon = ""
+    }
+}
+
+local function check()
+    local plugins = vim.pack.get()
+    local processed = 0
+    local pending = {}
+    for _, plugin in ipairs(plugins) do
+        local comp = "HEAD"
+        if plugin.spec.version ~= nil then
+            comp = "refs/heads/" .. plugin.spec.version
+        end
+        vim.system({ "git", "-C", plugin.path, "ls-remote", "origin", comp }, { text = true }, function(result)
+            processed = processed + 1
+            if result.code == 0 then
+                local ref = vim.split(vim.trim(result.stdout), "%s+")
+                if type(ref) == "table" and #ref > 0 and ref[1] ~= plugin.rev then
+                    table.insert(pending, { name = plugin.spec.name, src = plugin.spec.src, ref = { current = plugin.rev, upstream = ref[1] } })
+                end
+            end
+            if processed == #plugins then
+                _cache = pending
+            end
+        end)
+    end
+end
+
+local function get_interval(frequency)
+    if type(frequency) ~= "number" then
+        if frequency ~= nil then
+            vim.notify(M.name .. " has a non-number interval, falling back to the default", vim.log.levels.WARN, { title = M.name })
+        end
+        frequency = default_frequency
+    end
+    return frequency * 1000
+end
+
+function M.setup(opts)
+    if vim.fn.has("nvim-0.12") == 0 then
+        vim.notify(M.name .. " requires at least neovim 0.12", vim.log.levels.ERROR, { title = M.name })
+        return
+    end
+
+    config = vim.tbl_deep_extend("force", config, opts or {})
+
+    if config.schedule.enabled then
+        local pack_timer = vim.uv.new_timer()
+        if pack_timer ~= nil then
+            local interval = get_interval(config.schedule.frequency)
+            pack_timer:start(interval, interval, vim.schedule_wrap(function()
+                -- Check status and update the cache
+                check()
+            end))
+        end
+    end
+
+    -- Check immediately
+    check()
+
+    -- When plugins change, the cache of upstream updates may need refreshed
+    local debounce
+    local hook = function(evt)
+        local kind = evt.data.kind
+        if kind == "update" or kind == "delete" then
+            -- Check on delete as well, since it may have contributed to the displayed update count
+            if debounce ~= nil then
+                debounce:stop()
+            end
+            debounce = vim.defer_fn(function()
+                -- Currently getting on event per plugin, don't flood the checking
+                debounce = nil
+                check()
+            end, 1000)
+        end
+    end
+    vim.api.nvim_create_autocmd('PackChanged', { callback = hook })
+end
+
+-- 
+function M.has_upates()
+    return #_cache > 0
+end
+
+function M.status()
+    local result = ""
+    if #_cache > 0 then
+        local prefix = ""
+        if config.status.icon ~= nil then
+            prefix = config.status.icon .. " "
+        end
+        result = prefix .. #_cache
+    end
+    return result
+end
+
+return M
