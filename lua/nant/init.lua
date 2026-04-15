@@ -49,7 +49,7 @@ end
 local function resolve_interval(interval)
     if type(interval) ~= "number" then
         if interval ~= nil then
-            vim.notify(M.name .. " has a non-number interval, falling back to the default", vim.log.levels.WARN, { title = M.name })
+            vim.notify(M.name .. " has a non-number (" .. interval .. ") interval, falling back to the default", vim.log.levels.WARN, { title = M.name })
         end
         interval = default_interval
     end
