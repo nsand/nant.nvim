@@ -4,17 +4,20 @@ local M = {
 
 local _cache = {}
 
-local default_frequency = 3600
+local default_interval = 3600
 local config = {
     schedule = {
         enabled = true, -- If false, just checks at startup
-        frequency = default_frequency -- Scheduled frequency of an hour in seconds
+        --- Scheduled interval between upstream checks
+        interval = default_interval
     },
     status = {
         icon = ""
     }
 }
 
+--- For all plugins managed by vim.pack, checks if there are upstream changes. This
+--- is an asynchronous call that completes once all git operations complete.
 local function check()
     local plugins = vim.pack.get()
     local processed = 0
@@ -39,14 +42,18 @@ local function check()
     end
 end
 
-local function get_interval(frequency)
-    if type(frequency) ~= "number" then
-        if frequency ~= nil then
+--- Converts interval in seconds to interval in milliseconds. If it's not a number, falls back
+--- to 3600 seconds.
+--- @param interval number the number of seconds
+--- @return number
+local function resolve_interval(interval)
+    if type(interval) ~= "number" then
+        if interval ~= nil then
             vim.notify(M.name .. " has a non-number interval, falling back to the default", vim.log.levels.WARN, { title = M.name })
         end
-        frequency = default_frequency
+        interval = default_interval
     end
-    return frequency * 1000
+    return interval * 1000
 end
 
 function M.setup(opts)
@@ -60,7 +67,7 @@ function M.setup(opts)
     if config.schedule.enabled then
         local pack_timer = vim.uv.new_timer()
         if pack_timer ~= nil then
-            local interval = get_interval(config.schedule.frequency)
+            local interval = resolve_interval(config.schedule.interval)
             pack_timer:start(interval, interval, vim.schedule_wrap(function()
                 -- Check status and update the cache
                 check()
