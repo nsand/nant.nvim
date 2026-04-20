@@ -12,7 +12,14 @@ function M.check()
     if vim.fn.executable("git") then
         vim.health.ok("git is installed")
     else
-        vim.health.error("Cannot find git.")
+        vim.health.error("git is not installed")
+    end
+
+    local ok, _ = pcall(require, "lualine")
+    if ok then
+        vim.health.ok("lualine.nvim is installed")
+    else
+        vim.health.warn("lualine.nvim is not installed")
     end
 end
 

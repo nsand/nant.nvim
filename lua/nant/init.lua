@@ -96,11 +96,17 @@ function M.setup(opts)
     vim.api.nvim_create_autocmd('PackChanged', { callback = hook })
 end
 
--- 
+--- Statusline function that returns whether there are pending upstream plugin changes.
+---
+---@return boolean # Are there any plugins with upstream changes
 function M.has_upates()
     return #_cache > 0
 end
 
+--- Statusline function that returns the number of pending upstream plugin changes.
+--- By default, it is prefixed with an icon.
+---
+---@return string # How many plugins have upstream changes
 function M.status()
     local result = ""
     if #_cache > 0 then
