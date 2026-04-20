@@ -2,6 +2,7 @@ local M = {}
 
 local _name = "nant.nvim"
 local _cache = {}
+local _isResolving = false
 
 local default_interval = 3600
 local config = {
@@ -21,6 +22,7 @@ local function check()
     local plugins = vim.pack.get()
     local processed = 0
     local pending = {}
+    _isResolving = true
     for _, plugin in ipairs(plugins) do
         local comp = "HEAD"
         if plugin.spec.version ~= nil then
@@ -36,6 +38,7 @@ local function check()
             end
             if processed == #plugins then
                 _cache = pending
+                _isResolving = false
             end
         end)
     end
@@ -117,6 +120,17 @@ function M.status()
         result = prefix .. #_cache
     end
     return result
+end
+
+function M.upstream_changes()
+    return _cache
+end
+
+--- Returns whether the plugin is actively resolving upstream plugin changes
+---
+---@return boolean # Are upstream plugin changes being evaluated
+function M.is_resolving()
+    return _isResolving
 end
 
 return M
