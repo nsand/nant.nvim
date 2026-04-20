@@ -1,6 +1,9 @@
 local cmp = require("lualine.component"):extend()
 local nant = require("nant")
 
+-- Options
+-- show_no_changes
+-- interval
 local default_options = {
     icon = ""
 }
@@ -13,7 +16,11 @@ end
 function cmp:update_status()
     -- Return whatever the cache says it is
     local changes = nant.upstream_changes() or {}
-    return "" .. #changes
+    local status = ""
+    if #changes > 0 then
+        status = "" .. #changes
+    end
+    return status
 end
 
 return cmp
