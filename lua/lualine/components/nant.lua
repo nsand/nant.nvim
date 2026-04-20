@@ -2,10 +2,10 @@ local cmp = require("lualine.component"):extend()
 local nant = require("nant")
 
 -- Options
--- show_no_changes
 -- interval
 local default_options = {
-    icon = ""
+    icon = "",
+    always_show = false
 }
 
 function cmp:init(options)
@@ -14,10 +14,9 @@ function cmp:init(options)
 end
 
 function cmp:update_status()
-    -- Return whatever the cache says it is
     local changes = nant.upstream_changes() or {}
     local status = ""
-    if #changes > 0 then
+    if #changes > 0 or self.options.always_show then
         status = "" .. #changes
     end
     return status
