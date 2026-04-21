@@ -2,7 +2,10 @@ local M = {}
 
 local _name = "nant.nvim"
 local _cache = {}
-local _isResolving = false
+local _state = {
+    _isResolving = false,
+    _hasNotified = false
+}
 
 local default_interval = 3600
 local config = {
@@ -19,10 +22,19 @@ local config = {
 --- For all plugins managed by vim.pack, checks if there are upstream changes. This
 --- is an asynchronous call that completes once all git operations complete.
 local function check()
+    if vim.fn.has("nvim-0.12") == 0 then
+        if not _state.hasNotified then
+            vim.notify(_name .. " requires at least neovim 0.12", vim.log.levels.ERROR, { title = _name })
+            _state.hasNotified = true
+        end
+        return
+    end
+
     local plugins = vim.pack.get()
     local processed = 0
     local pending = {}
-    _isResolving = true
+    _state.isResolving = true
+
     for _, plugin in ipairs(plugins) do
         local comp = "HEAD"
         if plugin.spec.version ~= nil then
@@ -38,39 +50,18 @@ local function check()
             end
             if processed == #plugins then
                 _cache = pending
-                _isResolving = false
+                _state.isResolving = false
             end
         end)
     end
 end
 
---- Converts interval in seconds to interval in milliseconds. If it's not a number, falls back
---- to 3600 seconds.
---- @param interval number the number of seconds
---- @return number
-local function resolve_interval(interval)
-    if type(interval) ~= "number" then
-        if interval ~= nil then
-            vim.notify(_name .. " has a non-number (" .. interval .. ") interval, falling back to the default", vim.log.levels.WARN, { title = _name })
-        end
-        interval = default_interval
-    end
-    return interval * 1000
-end
-
-function M.setup(opts)
-    if vim.fn.has("nvim-0.12") == 0 then
-        vim.notify(_name .. " requires at least neovim 0.12", vim.log.levels.ERROR, { title = _name })
-        return
-    end
-
-    config = vim.tbl_deep_extend("force", config, opts or {})
-
-    if config.schedule.enabled then
+function M.schedule(interval)
+    if type(interval) == "number" and interval > 0 then
         local pack_timer = vim.uv.new_timer()
         if pack_timer ~= nil then
-            local interval = resolve_interval(config.schedule.interval)
-            pack_timer:start(interval, interval, vim.schedule_wrap(function()
+            local as_millis = interval * 1000
+            pack_timer:start(as_millis, as_millis, vim.schedule_wrap(function()
                 -- Check status and update the cache
                 check()
             end))
@@ -99,29 +90,6 @@ function M.setup(opts)
     vim.api.nvim_create_autocmd('PackChanged', { callback = hook })
 end
 
---- Statusline function that returns whether there are pending upstream plugin changes.
----
----@return boolean # Are there any plugins with upstream changes
-function M.has_upates()
-    return #_cache > 0
-end
-
---- Statusline function that returns the number of pending upstream plugin changes.
---- By default, it is prefixed with an icon.
----
----@return string # How many plugins have upstream changes
-function M.status()
-    local result = ""
-    if #_cache > 0 then
-        local prefix = ""
-        if config.status.icon ~= nil then
-            prefix = config.status.icon .. " "
-        end
-        result = prefix .. #_cache
-    end
-    return result
-end
-
 function M.upstream_changes()
     return _cache
 end
@@ -130,7 +98,7 @@ end
 ---
 ---@return boolean # Are upstream plugin changes being evaluated
 function M.is_resolving()
-    return _isResolving
+    return _state.isResolving
 end
 
 return M
