@@ -7,18 +7,6 @@ local _state = {
     _hasNotified = false
 }
 
-local default_interval = 3600
-local config = {
-    schedule = {
-        enabled = true, -- If false, just checks at startup
-        --- Scheduled interval between upstream checks
-        interval = default_interval
-    },
-    status = {
-        icon = ""
-    }
-}
-
 --- For all plugins managed by vim.pack, checks if there are upstream changes. This
 --- is an asynchronous call that completes once all git operations complete.
 local function check()
