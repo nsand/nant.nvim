@@ -44,6 +44,10 @@ local function check()
     end
 end
 
+--- Schedules checking for upstream changes to installed plugins. If provided an `interval`, this will periodically check for changes
+--- after the initial check.
+---
+---@param interval number seconds between checking for upstream changes. If `0` or `nil` are provided, there is no periodic checking.
 function M.schedule(interval)
     if type(interval) == "number" and interval > 0 then
         local pack_timer = vim.uv.new_timer()
