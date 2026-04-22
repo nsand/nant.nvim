@@ -93,4 +93,8 @@ function M.is_resolving()
     return _state.isResolving
 end
 
+--- Sets up `nant` with provided config. Largely here for compatibility.
+function M.setup()
+end
+
 return M
